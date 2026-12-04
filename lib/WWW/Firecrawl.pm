@@ -231,26 +231,28 @@ sub parse_response {
   my ( $self, $response ) = @_;
   croak "parse_response requires an HTTP::Response" unless $self->is_response($response);
   my $body = $response->decoded_content;
-  my $data;
+  my ( $data, $decode_error );
   if ( defined $body && length $body ) {
+    # Only record the error here: a die inside the scope of local $@ loses
+    # its exception on perl before 5.14, when the scope unwinds.
     local $@;
-    $data = eval { $self->json->decode($body) };
-    if ($@) {
-      if ( !$response->is_success ) {
-        die WWW::Firecrawl::Error->new(
-          type => 'api',
-          message => "Firecrawl: HTTP ".$response->code.": ".$response->message,
-          response => $response,
-          status_code => $response->code,
-        );
-      }
+    $decode_error = $@ unless eval { $data = $self->json->decode($body); 1 };
+  }
+  if ( defined $decode_error ) {
+    if ( !$response->is_success ) {
       die WWW::Firecrawl::Error->new(
         type => 'api',
-        message => "Firecrawl: invalid JSON response (HTTP ".$response->code."): $@",
+        message => "Firecrawl: HTTP ".$response->code.": ".$response->message,
         response => $response,
         status_code => $response->code,
       );
     }
+    die WWW::Firecrawl::Error->new(
+      type => 'api',
+      message => "Firecrawl: invalid JSON response (HTTP ".$response->code."): $decode_error",
+      response => $response,
+      status_code => $response->code,
+    );
   }
   if ( !$response->is_success ) {
     my $msg = (ref $data eq 'HASH' && ($data->{error} || $data->{message}))

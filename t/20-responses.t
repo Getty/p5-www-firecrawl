@@ -73,6 +73,15 @@ subtest 'non-JSON error body' => sub {
   like "$e", qr/HTTP 502/;
 };
 
+subtest 'invalid JSON on a 2xx' => sub {
+  my $r = HTTP::Response->new(200, 'OK', [ 'Content-Type' => 'application/json' ], '{"success":');
+  my $e = exception { $fc->parse_response($r) };
+  isa_ok $e, 'WWW::Firecrawl::Error';
+  ok $e->is_api;
+  is $e->status_code, 200;
+  like "$e", qr/invalid JSON response \(HTTP 200\)/;
+};
+
 subtest 'crawl_status_next_request follows absolute URL' => sub {
   my $req = $fc->crawl_status_next_request('http://other-host/v2/crawl/abc?skip=3');
   is $req->uri, 'http://other-host/v2/crawl/abc?skip=3';

@@ -7,6 +7,9 @@
  - retry_failed_pages() now croaks when given something without a failed[]
    arrayref, such as the payload of crawl() or batch_scrape(), instead of
    quietly retrying nothing. Pass it the result of scrape_many().
+ - parse_response() now throws its WWW::Firecrawl::Error on perl before 5.14
+   as well: an error reply that is not JSON, or a 2xx reply with broken JSON,
+   used to die with an empty exception there.
 
 0.001     2026-04-18 03:34:49Z
 
