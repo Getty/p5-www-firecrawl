@@ -51,7 +51,7 @@ subtest 'custom is_failure CodeRef' => sub {
     base_url => 'http://x',
     is_failure => sub {
       my ($p) = @_;
-      return ($p->{metadata}{statusCode} // 0) == 418;
+      return ( $p->{metadata}{statusCode} || 0 ) == 418;
     },
   );
   ok !$fc->is_scrape_ok( page( statusCode => 418 ) );

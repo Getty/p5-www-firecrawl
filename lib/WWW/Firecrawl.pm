@@ -68,7 +68,7 @@ sub _default_is_failure {
   return 0 unless ref $page eq 'HASH';
   my $meta = $page->{metadata} || {};
   return 1 if defined $meta->{error} && length $meta->{error};
-  my $sc = $meta->{statusCode} // 0;
+  my $sc = defined $meta->{statusCode} ? $meta->{statusCode} : 0;
   return $sc >= 500;
 }
 
@@ -92,7 +92,7 @@ sub _compile_failure_codes {
       return 0 unless ref $p eq 'HASH';
       my $meta = $p->{metadata} || {};
       return 1 if defined $meta->{error} && length $meta->{error};
-      my $sc = $meta->{statusCode} // 200;
+      my $sc = defined $meta->{statusCode} ? $meta->{statusCode} : 200;
       return $sc < 200 || $sc >= 300;
     };
   }
@@ -103,7 +103,7 @@ sub _compile_failure_codes {
       return 0 unless ref $p eq 'HASH';
       my $meta = $p->{metadata} || {};
       return 1 if defined $meta->{error} && length $meta->{error};
-      my $sc = $meta->{statusCode} // 0;
+      my $sc = defined $meta->{statusCode} ? $meta->{statusCode} : 0;
       return !!$codes{$sc};
     };
   }
@@ -162,10 +162,14 @@ sub _classify_response {
   my ( $self, $response, $attempt ) = @_;
   my $cw = $response->header('Client-Warning');
   if ( defined $cw && $cw eq 'Internal response' ) {
+    my $content = $response->decoded_content;
+    my $detail  = defined $content            ? $content
+                : defined $response->message ? $response->message
+                : 'unknown';
     return (
       WWW::Firecrawl::Error->new(
         type => 'transport',
-        message => 'Firecrawl transport error: ' . ($response->decoded_content // $response->message // 'unknown'),
+        message => 'Firecrawl transport error: ' . $detail,
         response => $response,
         status_code => 0,
         attempt => $attempt,
@@ -195,7 +199,7 @@ sub _retry_delay {
   my $backoff = $self->retry_backoff;
   my $idx = $attempt - 1;
   $idx = $#$backoff if $idx > $#$backoff;
-  return $backoff->[ $idx ] // 1;
+  return defined $backoff->[ $idx ] ? $backoff->[ $idx ] : 1;
 }
 
 sub _do_with_retry {
@@ -290,7 +294,8 @@ sub is_scrape_ok {
 sub scrape_status {
   my ( $self, $page ) = @_;
   return 0 unless ref $page eq 'HASH';
-  return $page->{metadata}{statusCode} // 0;
+  my $sc = $page->{metadata}{statusCode};
+  return defined $sc ? $sc : 0;
 }
 
 sub scrape_error {
@@ -325,12 +330,14 @@ sub parse_scrape_response {
   my $data = $full->{data};
   my $strict = exists $opts{strict} ? $opts{strict} : $self->strict;
   if ( $strict && $self->is_failure->($data) ) {
+    my $msg = $self->scrape_error($data);
+    my $url = $data->{metadata}{sourceURL};
     die WWW::Firecrawl::Error->new(
       type => 'scrape',
-      message => 'Firecrawl scrape failed: ' . ($self->scrape_error($data) // 'unknown'),
+      message => 'Firecrawl scrape failed: ' . ( defined $msg ? $msg : 'unknown' ),
       data => $data,
       status_code => $self->scrape_status($data),
-      url => $data->{metadata}{sourceURL} // $data->{metadata}{url},
+      url => defined $url ? $url : $data->{metadata}{url},
       response => $response,
     );
   }
@@ -830,11 +837,12 @@ sub scrape_many {
       push @ok, { url => $url, data => $res };
     }
     else {
+      my $msg = $self->scrape_error($res);
       push @failed, {
         url => $url,
         error => WWW::Firecrawl::Error->new(
           type => 'page',
-          message => 'Firecrawl scrape failed: ' . ($self->scrape_error($res) // 'unknown'),
+          message => 'Firecrawl scrape failed: ' . ( defined $msg ? $msg : 'unknown' ),
           data => $res,
           status_code => $self->scrape_status($res),
           url => $url,

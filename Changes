@@ -10,6 +10,8 @@
  - parse_response() now throws its WWW::Firecrawl::Error on perl before 5.14
    as well: an error reply that is not JSON, or a 2xx reply with broken JSON,
    used to die with an empty exception there.
+ - WWW::Firecrawl now loads on perl 5.8: the code no longer uses the
+   defined-or operator, which needs perl 5.10.
 
 0.001     2026-04-18 03:34:49Z
 
