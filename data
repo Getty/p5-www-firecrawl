@@ -1,0 +1,52 @@
+---
+claimed_at: 2026-12-04T11:28:53Z
+claimed_by: ct-1204
+class: standard
+completed: 2026-12-04T11:28:53Z
+created: 2026-12-04T09:03:29Z
+id: 7
+priority: high
+started: 2026-12-04T11:28:53Z
+status: done
+tags:
+- cpantesters
+- tests
+title: '0.001 CPAN Testers: the FAIL reports of WWW-Firecrawl 0.001'
+updated: 2026-12-04T11:28:53Z
+---
+
+WWW-Firecrawl 0.001 on CPAN Testers (2026-12-04): 11 FAIL, 211 PASS. The causes below are grouped by the first failing file and its first message; they are leads, not findings.
+
+Groups (count, first failing file :: first message; perl/OS):
+  5x t/20-responses.t :: at t/20-responses.t line 74.
+     5.10.1/freebsd, 5.10.1/linux, 5.12.5/linux(3)
+  2x - :: Can't locate Win32.pm in @INC (you may need to install the Win32 module) (@INC entries checked: lib) at C:/Strawberry/perl/lib/Cwd.pm line N.
+     5.42.0/MSWin32, 5.42.2/MSWin32
+  2x t/00-load.t :: Possible unintended interpolation of @args in string at …/WWW/Firecrawl.pm line 72.
+     5.8.9/freebsd, 5.8.9/linux
+  1x - :: Can't locate Win32.pm in @INC (you may need to install the Win32 module) (@INC entries checked: lib) at C:/smoke/perls/5.42.3.1/perl/lib/Cwd.pm line N.
+     5.42.3/MSWin32
+  1x - :: Can't locate Win32.pm in @INC (you may need to install the Win32 module) (@INC entries checked: lib) at E:/Strawberry/perl/lib/Cwd.pm line N.
+     5.42.0/MSWin32
+
+Coordinator's reading: Windows: Test::LoadAllModules runs with `local @INC = ('lib')`, so Cwd cannot load Win32.pm; replace the load test with one that keeps @INC. perl 5.10/5.12: t/20-responses.t line 74. perl 5.8.9: declare the real minimum perl.
+
+Commits on main since 0.001 that touch a failing test file (may already cover a cause; confirm against the reports):
+t/40-classification.t
+  5fa9fcc Make scrape_error follow the classification policy (k3)
+
+Done: every cause either fixed here (test red before, green after) or shown to be fixed on main already (name the commit) or a genuine platform limit (skip with reason, only there). Full suite green.
+
+2026-12-04 10:23 WIP cause 1 (5x t/20-responses.t, perl 5.10/5.12): parse_response died inside the scope of 'local $@'; before perl 5.14 the unwinding restores $@ and the exception is lost (Test::Fatal: 'false exception'). Reproduced on perl:5.10 container, identical to the reports. Fix: record the decode error, die after the local scope. New subtest 'invalid JSON on a 2xx' covers the second die path; both red on 5.10 before, green after. Full suite green on 5.40 and (minus 00-load, cause 2) on 5.10.
+
+2026-12-04 10:24 Cause 1 committed: 33d2dbc (Keep parse_response's error on perl before 5.14).
+
+2026-12-04 10:36 WIP cause 2 (4x MSWin32, t/00-load.t): Test::LoadAllModules searches with local @INC = ('lib'); File::Find calls Cwd::getcwd, which on MSWin32 does 'require Win32' lazily -> Can't locate Win32.pm (@INC entries checked: lib). Emulated on Linux with a PERL5OPT shim that makes Cwd::getcwd/cwd/fastcwd require a module on first call: old t/00-load.t dies exactly like the reports (BEGIN failed at line 8), new t/00-load.t (File::Find over lib, require_ok per module, sorted, @INC untouched) passes under the shim and without it. Test::LoadAllModules dropped from cpanfile. Test-only change, no Changes entry. Suite green on 5.40 (11 files, 85 tests).
+
+2026-12-04 10:39 Cause 2 committed: 7ad5c0c (Load the modules without narrowing @INC).
+
+2026-12-04 11:14 WIP cause 3 (2x perl 5.8.9, t/00-load.t): lib used the defined-or operator (9 places, plus one in t/40-classification.t); nothing else in lib or t needs 5.10. Per the coordinator's rule (cheap to write for the older perl and everything else older-capable) I rewrote them to defined-ternaries instead of raising the floor; no 'requires perl' added: the code itself now needs nothing past the deps' own floor (LWP/HTTP::Message/URI declare 5.008001). Measured on a perl:5.8 container (5.8.9): HEAD before the fix -> 10/11 test files fail, 'Global symbol $sc ... line 71' as in the reports, new t/00-load.t red; with the fix -> 11 files, 85 tests PASS. Note: a fresh cpanm of LWP on 5.8.9 today stops at HTML::Tagset 3.24 (its Makefile.PL needs 5.10 although HTML::Parser declares 5.008); with HTML::Tagset 3.20 LWP 6.83 installs. That is LWP's chain, not ours to declare; the reporting 5.8.9 testers had LWP 6.77 installed.
+
+2026-12-04 11:27 Cause 3 committed: ad7ab92 (Write defined-or out so the module loads on perl 5.8). Final verification of branch ct-1204 (3 commits on main f0c81c6): prove -lr t/ green on perl 5.40 (local), 5.12.5, 5.10.1 and 5.8.9 (containers): 11 files, 85 tests each. perl 5.12 before (main f0c81c6): t/20-responses.t 'false exception caught' as in the reports. dzil build clean, META test prereqs: Test::Fatal, Test::More. Windows: emulated only (lazy-require shim on Cwd::getcwd); needs the Windows smoker.
+
+2026-12-04 11:27 Also found: CI (.github/workflows/ci.yml) tests perl 5.36-5.40 only, so breakage on 5.8-5.12 shows up first on CPAN Testers. Also found: skill www-firecrawl-core says t/ holds nine test files; there are eleven (45-page-views, 85-retry-failed-pages-input). Also found (external, info only): HTML::Tagset 3.24's Makefile.PL needs perl 5.10 while HTML::Parser 3.87 declares 5.008, so a fresh LWP install on 5.8.9 stops there; HTML::Tagset 3.20 works.
