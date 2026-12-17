@@ -1,0 +1,29 @@
+---
+class: standard
+completed: 2026-12-17T02:15:01Z
+created: 2026-12-17T01:55:33Z
+id: 8
+priority: high
+started: 2026-12-17T02:15:01Z
+status: done
+tags:
+- perl-policy
+- minimum-perl
+- size-S
+title: Mindest-Perl 5.036 in cpanfile und META festhalten
+updated: 2026-12-17T02:24:34Z
+---
+
+Übergabe aus perl-developer fleet-perl-policy. Bewusster Boden Perl 5.36 aus gepflegter .github/workflows/ci.yml:20; kanonisches cpanfile/META-Literal 5.036. Ziel: erste top-level Runtime-Zeile requires perl 5.036, sonst keine Requirement-Änderung; volle Tests, dzil build META exakt 5.036. Release-Manager erstellt lokalen Commit ohne Push; Hub fast-forwardet, fährt Rebuild-Smoke --perl 5.36 und pusht main nur bei PASS. Isolierter Policy-Gate 0, Review, keine Tags/Releases.
+
+2026-12-17 02:01 Übernommen unter Claim k8-perl-5036. Prüfe cpanfile, Dist::Zilla-META-Erzeugung und Policy-Gate 0; ändere ausschließlich die kanonische Perl-Runtime-Anforderung.
+
+2026-12-17 02:04 Implementiert: cpanfile hat jetzt als erste Top-level-Runtime-Zeile requires 'perl', '5.036';, sonst keine Requirement-Änderung. dist.ini verwendet [@Author::GETTY]; der Build zeigt Prereqs::FromCPANfile und META.json enthält runtime.requires.perl exakt 5.036. Policy-Gate 0: im Repository und den geladenen Skills nicht definiert, daher kein weiterer Gate-Befehl vorhanden. Verifiziert: prove -lr t/ PASS (11 Dateien, 85 Tests); dzil test PASS (13 Dateien, 87 Tests; Release-Changes-Test erwartungsgemäß übersprungen); dzil build PASS; explizite META.json-Prüfung PASS. git diff --check PASS; nur cpanfile geändert.
+
+2026-12-17 02:04 Fertig zur Review: kanonische Runtime-Anforderung perl 5.036 als einzige Änderung in cpanfile; META.json aus dzil build explizit auf exakt 5.036 verifiziert. prove -lr t/, dzil test und dzil build sind grün. Policy-Gate 0 ist im Repository/den geladenen Skills nicht definiert. Kein Commit, Push, Tag oder Release.
+
+2026-12-17 02:08 REVIEW APPROVED: Gegen ad7ab929d750545152b1c367d8733992c7fef6aa ist ausschließlich cpanfile geändert; die erste Runtime-Zeile lautet exakt requires 'perl', '5.036';, und keine andere Requirement-Zeile weicht ab. Selbst ausgeführt: prove -lr t/ PASS (11 Dateien, 85 Tests); dzil test PASS (13 Dateien, 87 Tests; Release-Changes-Test erwartungsgemäß übersprungen); dzil build PASS; gebautes META.json bestätigt prereqs.runtime.requires.perl exakt 5.036. git diff --check sauber; finaler Status enthält nur cpanfile. Policy-Gate-0-Befehl ist weder im Repository noch in den geladenen Skills definiert; daraus folgt keine dokumentierte auszuführende Sperrprüfung, daher nicht blockierend.
+
+2026-12-17 02:14 Committed 78b877b593d9ae4a5efc37f7b285d740349f4edb: cpanfile declares Perl 5.036 and Changes records the installation requirement. Verified git diff --check; prove -lr t/ PASS (11 files, 85 tests); dzil test PASS (13 files, 87 tests; release Changes test skipped); dzil build PASS; built META runtime.requires.perl = 5.036. Release audit verified dist.ini bundle/metadata, tracked LICENSE, and module VERSION/ABSTRACT declarations. No commit push, tag, or release.
+
+2026-12-17 02:24 Hub fast-forwarded 78b877b593d9ae4a5efc37f7b285d740349f4edb; central rebuild smoke --perl 5.36 PASS (exit 0). origin/main pushed ad7ab92..78b877b only after PASS. Follow-up policy gate clean (0 findings/errors). No tags or releases.
