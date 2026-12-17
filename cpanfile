@@ -1,3 +1,4 @@
+requires 'perl', '5.036';
 requires 'HTTP::Message', '6.00';
 requires 'JSON::MaybeXS', '1.004000';
 requires 'LWP::UserAgent', '6.00';
